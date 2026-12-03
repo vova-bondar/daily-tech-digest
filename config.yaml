@@ -1,0 +1,66 @@
+min_score: 1.0
+max_items: 20
+
+sources:
+  - name: arXiv
+    kind: arxiv
+    categories: [cs.AI, cs.CL, cs.LG, cs.DB, cs.DS, math.HO]
+
+  - name: Хабр
+    kind: rss
+    url: https://habr.com/ru/rss/articles/?fl=ru
+
+  - name: ClickHouse Blog
+    kind: rss
+    url: https://clickhouse.com/rss.xml
+
+  - name: dbt Blog
+    kind: rss
+    url: https://www.getdbt.com/blog/rss.xml
+
+  - name: Apache Airflow Blog
+    kind: rss
+    url: https://airflow.apache.org/blog/index.xml
+
+  - name: GitHub Releases
+    kind: github_releases
+    repos:
+      - ClickHouse/ClickHouse
+      - dbt-labs/dbt-core
+      - apache/airflow
+      - duckdb/duckdb
+      - apache/iceberg
+      - pola-rs/polars
+
+  - name: Hacker News
+    kind: hackernews
+
+topics:
+  - name: LLM
+    keywords: [llm, large language model, языковая модель, gpt, claude, llama, transformer, rag]
+    weight: 1.5
+  - name: AI
+    keywords: [ai, artificial intelligence, искусственный интеллект, нейросет, machine learning, машинное обучение, deep learning]
+  - name: AI в математике
+    keywords: [theorem proving, доказательство теорем, lean, formal verification, math reasoning, olympiad, математик]
+    weight: 1.5
+  - name: DWH
+    keywords: [dwh, data warehouse, хранилище данных, dbt, etl, elt, витрин, data vault]
+    weight: 1.5
+  - name: Data Lake
+    keywords: [data lake, lakehouse, iceberg, delta lake, hudi, parquet, s3]
+  - name: Бигтех
+    keywords: [google, meta, microsoft, apple, amazon, nvidia, openai, anthropic, яндекс, yandex]
+  - name: IT-индустрия
+    keywords: [startup, стартап, layoffs, увольнени, рынок it, funding, acquisition]
+  - name: ClickHouse
+    keywords: [clickhouse]
+    weight: 2.0
+  - name: SQL
+    keywords: [sql, postgres, postgresql, query optimizer, оптимизатор запросов, duckdb]
+  - name: Python
+    keywords: [python, pandas, polars, asyncio, cpython]
+  - name: C/C++
+    keywords: [c++, cpp, clang, gcc, llvm, rust vs c]
+  - name: Computer Science
+    keywords: [algorithm, алгоритм, data structure, структуры данных, compiler, компилятор, distributed systems, распределённ]
