@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Хабр</title>
+    <link>https://habr.com/ru/</link>
+    <item>
+      <title><![CDATA[Как мы ускорили запросы в ClickHouse в 10 раз]]></title>
+      <link>https://habr.com/ru/articles/900001/</link>
+      <pubDate>Thu, 03 Dec 2026 15:30:00 GMT</pubDate>
+      <description><![CDATA[<p>Рассказываем про <b>проекции</b> и&nbsp;материализованные представления.</p>]]></description>
+      <category>ClickHouse</category>
+      <category>Базы данных</category>
+    </item>
+    <item>
+      <title>Старая статья про Python 2</title>
+      <link>https://habr.com/ru/articles/100001/</link>
+      <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+      <description>Давно это было</description>
+    </item>
+    <item>
+      <title>Статья без даты</title>
+      <link>https://habr.com/ru/articles/900002/</link>
+    </item>
+  </channel>
+</rss>
