@@ -7,8 +7,18 @@ sources:
     categories: [cs.AI, cs.CL, cs.LG, cs.DB, cs.DS, math.HO]
 
   - name: Хабр
-    kind: rss
-    url: https://habr.com/ru/rss/articles/?fl=ru
+    kind: habr
+    hubs:
+      - python
+      - sql
+      - bigdata
+      - machine_learning
+      - artificial_intelligence
+      - cpp
+      - c
+      - clickhouse
+      - data_engineering
+      - algorithms
 
   - name: ClickHouse Blog
     kind: rss
@@ -21,6 +31,14 @@ sources:
   - name: Apache Airflow Blog
     kind: rss
     url: https://airflow.apache.org/blog/index.xml
+
+  - name: DuckDB Blog
+    kind: rss
+    url: https://duckdb.org/feed.xml
+
+  - name: Databricks Blog
+    kind: rss
+    url: https://www.databricks.com/feed
 
   - name: GitHub Releases
     kind: github_releases

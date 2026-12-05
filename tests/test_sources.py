@@ -3,7 +3,10 @@ from pathlib import Path
 
 import httpx
 
+from digest.config import Config, SourceConfig, Topic
+from digest.sources import build_sources
 from digest.sources.arxiv import API_URL, ArxivSource, build_query, canonical_abs_url
+from digest.sources.habr import HabrSource
 from digest.sources.rss import RssSource, clean_html, parse_feed
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -70,3 +73,32 @@ def test_arxiv_source_parses_entries_and_sends_query():
     assert items[0].tags == ("cs.AI", "cs.LO")
     assert str(requests[0].url).startswith(API_URL)
     assert requests[0].url.params["search_query"] == "cat:cs.AI OR cat:cs.LO"
+
+
+def test_habr_source_reads_every_hub_and_drops_repeats():
+    requests: list[httpx.Request] = []
+    client = client_returning(fixture("habr.xml"), requests)
+
+    items = HabrSource("Хабр", ["clickhouse", "bigdata"], client).fetch(SINCE)
+
+    assert [request.url.path for request in requests] == [
+        "/ru/rss/hubs/clickhouse/articles/",
+        "/ru/rss/hubs/bigdata/articles/",
+    ]
+    assert len(items) == 1
+
+
+def test_build_sources_creates_known_kinds_from_config():
+    config = Config(
+        sources=[
+            SourceConfig(name="Блог", kind="rss", url="https://example.com/feed"),
+            SourceConfig(name="arXiv", kind="arxiv", categories=["cs.DB"]),
+            SourceConfig(name="Хабр", kind="habr", hubs=["python"]),
+            SourceConfig(name="Выключен", kind="rss", url="https://x.org/feed", enabled=False),
+        ],
+        topics=[Topic(name="SQL", keywords=["sql"])],
+    )
+
+    sources = build_sources(config, client_returning(""))
+
+    assert [type(source) for source in sources] == [RssSource, ArxivSource, HabrSource]
