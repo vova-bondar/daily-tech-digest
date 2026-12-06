@@ -31,6 +31,7 @@ def test_topic_without_keywords_is_rejected():
     [
         {"kind": "rss"},
         {"kind": "arxiv"},
+        {"kind": "habr"},
         {"kind": "github_releases"},
     ],
 )

@@ -4,7 +4,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-SourceKind = Literal["rss", "arxiv", "github_releases", "hackernews"]
+SourceKind = Literal["rss", "arxiv", "habr", "github_releases", "hackernews"]
 
 
 class SourceConfig(BaseModel):
@@ -13,6 +13,7 @@ class SourceConfig(BaseModel):
     url: str | None = None
     categories: list[str] = Field(default_factory=list)
     repos: list[str] = Field(default_factory=list)
+    hubs: list[str] = Field(default_factory=list)
     enabled: bool = True
 
     @model_validator(mode="after")
@@ -21,6 +22,8 @@ class SourceConfig(BaseModel):
             raise ValueError(f"У RSS-источника {self.name} не указан url")
         if self.kind == "arxiv" and not self.categories:
             raise ValueError(f"У источника {self.name} не указаны категории arXiv")
+        if self.kind == "habr" and not self.hubs:
+            raise ValueError(f"У источника {self.name} не указаны хабы")
         if self.kind == "github_releases" and not self.repos:
             raise ValueError(f"У источника {self.name} не указаны репозитории")
         return self
