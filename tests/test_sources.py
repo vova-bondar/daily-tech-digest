@@ -6,7 +6,9 @@ import httpx
 from digest.config import Config, SourceConfig, Topic
 from digest.sources import build_sources
 from digest.sources.arxiv import API_URL, ArxivSource, build_query, canonical_abs_url
+from digest.sources.github_releases import GitHubReleasesSource
 from digest.sources.habr import HabrSource
+from digest.sources.hackernews import HackerNewsSource
 from digest.sources.rss import RssSource, clean_html, parse_feed
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -94,6 +96,8 @@ def test_build_sources_creates_known_kinds_from_config():
             SourceConfig(name="Блог", kind="rss", url="https://example.com/feed"),
             SourceConfig(name="arXiv", kind="arxiv", categories=["cs.DB"]),
             SourceConfig(name="Хабр", kind="habr", hubs=["python"]),
+            SourceConfig(name="GitHub", kind="github_releases", repos=["duckdb/duckdb"]),
+            SourceConfig(name="HN", kind="hackernews"),
             SourceConfig(name="Выключен", kind="rss", url="https://x.org/feed", enabled=False),
         ],
         topics=[Topic(name="SQL", keywords=["sql"])],
@@ -101,4 +105,10 @@ def test_build_sources_creates_known_kinds_from_config():
 
     sources = build_sources(config, client_returning(""))
 
-    assert [type(source) for source in sources] == [RssSource, ArxivSource, HabrSource]
+    assert [type(source) for source in sources] == [
+        RssSource,
+        ArxivSource,
+        HabrSource,
+        GitHubReleasesSource,
+        HackerNewsSource,
+    ]
