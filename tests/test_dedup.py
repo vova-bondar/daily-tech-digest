@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from digest.dedup import drop_duplicate_urls, normalize_url
+from digest.dedup import drop_duplicate_urls, drop_similar_titles, normalize_url, title_key
 from digest.models import Item
 
 
@@ -50,3 +50,39 @@ def test_drop_duplicate_urls_keeps_first_and_normalizes():
         ("ClickHouse Blog", "https://clickhouse.com/blog/26-1"),
         ("Хабр", "https://habr.com/ru/articles/2"),
     ]
+
+
+def titled(title: str, source: str = "Хабр") -> Item:
+    return Item(
+        source=source,
+        title=title,
+        url=f"https://example.com/{len(title)}",
+        published_at=datetime(2026, 12, 10, tzinfo=UTC),
+    )
+
+
+def test_title_key_ignores_case_and_punctuation():
+    assert title_key("ClickHouse 26.1: что нового?") == "clickhouse 26 1 что нового"
+
+
+def test_drop_similar_titles_merges_reposts():
+    items = [
+        titled("ClickHouse 26.1 released", "ClickHouse Blog"),
+        titled("ClickHouse 26.1 Released!", "Hacker News"),
+        titled("ClickHouse 26.2 released", "ClickHouse Blog"),
+        titled("Как устроен оптимизатор запросов в PostgreSQL"),
+    ]
+
+    unique = drop_similar_titles(items)
+
+    assert [item.title for item in unique] == [
+        "ClickHouse 26.1 released",
+        "ClickHouse 26.2 released",
+        "Как устроен оптимизатор запросов в PostgreSQL",
+    ]
+
+
+def test_drop_similar_titles_keeps_different_articles():
+    items = [titled("Новый релиз dbt-core"), titled("Почему я ушёл с Airflow")]
+
+    assert drop_similar_titles(items) == items
