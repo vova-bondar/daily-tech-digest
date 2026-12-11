@@ -1,0 +1,64 @@
+import os
+import time
+from typing import Protocol
+
+import httpx
+
+GITHUB_MODELS_URL = "https://models.github.ai/inference/chat/completions"
+DEFAULT_MODEL = "openai/gpt-4.1-mini"
+RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
+
+
+class LlmError(RuntimeError):
+    pass
+
+
+class LlmClient(Protocol):
+    def complete(self, system: str, user: str) -> str: ...
+
+
+class GitHubModelsClient:
+    def __init__(
+        self,
+        token: str,
+        client: httpx.Client,
+        model: str = DEFAULT_MODEL,
+        attempts: int = 3,
+        backoff_seconds: float = 2.0,
+    ) -> None:
+        self.token = token
+        self.client = client
+        self.model = model
+        self.attempts = attempts
+        self.backoff_seconds = backoff_seconds
+
+    def complete(self, system: str, user: str) -> str:
+        payload = {
+            "model": self.model,
+            "temperature": 0.2,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        }
+        response = self.post_with_retries(payload)
+        return response.json()["choices"][0]["message"]["content"]
+
+    def post_with_retries(self, payload: dict) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {self.token}"}
+        for attempt in range(1, self.attempts + 1):
+            response = self.client.post(GITHUB_MODELS_URL, json=payload, headers=headers)
+            if response.status_code not in RETRYABLE_STATUSES:
+                break
+            if attempt < self.attempts:
+                time.sleep(self.backoff_seconds * attempt)
+        if response.is_error:
+            raise LlmError(f"GitHub Models ответил {response.status_code}: {response.text[:200]}")
+        return response
+
+
+def client_from_env(http: httpx.Client) -> GitHubModelsClient | None:
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        return None
+    return GitHubModelsClient(token, http, model=os.environ.get("DIGEST_MODEL", DEFAULT_MODEL))

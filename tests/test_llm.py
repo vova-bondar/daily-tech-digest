@@ -1,0 +1,71 @@
+import httpx
+import pytest
+
+from digest.llm import GITHUB_MODELS_URL, GitHubModelsClient, LlmError, client_from_env
+
+
+def reply(text: str) -> dict:
+    return {"choices": [{"message": {"role": "assistant", "content": text}}]}
+
+
+def make_client(*responses: httpx.Response, requests: list | None = None) -> GitHubModelsClient:
+    queue = list(responses)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if requests is not None:
+            requests.append(request)
+        return queue.pop(0)
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    return GitHubModelsClient("secret", http, backoff_seconds=0)
+
+
+def test_complete_sends_chat_request_and_returns_text():
+    requests: list[httpx.Request] = []
+    client = make_client(httpx.Response(200, json=reply("Привет")), requests=requests)
+
+    assert client.complete("Ты редактор", "Сократи текст") == "Привет"
+
+    request = requests[0]
+    assert str(request.url) == GITHUB_MODELS_URL
+    assert request.headers["Authorization"] == "Bearer secret"
+    body = httpx.Response(200, content=request.content).json()
+    assert [message["role"] for message in body["messages"]] == ["system", "user"]
+
+
+def test_complete_retries_rate_limits():
+    client = make_client(
+        httpx.Response(429, text="slow down"),
+        httpx.Response(503, text="busy"),
+        httpx.Response(200, json=reply("Готово")),
+    )
+
+    assert client.complete("system", "user") == "Готово"
+
+
+def test_complete_gives_up_after_last_attempt():
+    client = make_client(*(httpx.Response(429, text="slow down") for _ in range(3)))
+
+    with pytest.raises(LlmError, match="429"):
+        client.complete("system", "user")
+
+
+def test_client_errors_are_not_retried():
+    requests: list[httpx.Request] = []
+    client = make_client(httpx.Response(401, text="bad token"), requests=requests)
+
+    with pytest.raises(LlmError, match="401"):
+        client.complete("system", "user")
+    assert len(requests) == 1
+
+
+def test_client_from_env_needs_token(monkeypatch):
+    http = httpx.Client()
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    assert client_from_env(http) is None
+
+    monkeypatch.setenv("GITHUB_TOKEN", "secret")
+    monkeypatch.setenv("DIGEST_MODEL", "openai/gpt-4.1")
+    client = client_from_env(http)
+    assert client is not None
+    assert client.model == "openai/gpt-4.1"
