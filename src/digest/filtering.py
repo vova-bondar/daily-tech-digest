@@ -14,6 +14,7 @@ class ScoredItem:
     item: Item
     score: float
     topics: tuple[str, ...]
+    rating: int | None = None
 
 
 @cache
