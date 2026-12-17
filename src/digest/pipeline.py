@@ -8,7 +8,7 @@ import httpx
 
 from digest.config import Config
 from digest.dedup import drop_duplicate_urls, drop_similar_titles
-from digest.delivery import TelegramSender, save_markdown
+from digest.delivery import DeliveryError, TelegramSender, save_markdown
 from digest.filtering import ScoredItem, select_relevant
 from digest.llm import LlmClient
 from digest.models import Item
@@ -30,6 +30,7 @@ class RunResult:
     selected: list[ScoredItem] = field(default_factory=list)
     failed_sources: list[str] = field(default_factory=list)
     digest_path: Path | None = None
+    sent_to_telegram: bool = False
 
 
 def collect(sources: Sequence[Source], since: datetime, result: RunResult) -> list[Item]:
@@ -84,5 +85,9 @@ def run_digest(
     storage.save(fresh)
     storage.mark_delivered([entry.item for entry in result.selected], day)
     if telegram is not None:
-        telegram.send(render_telegram(result.selected, day))
+        try:
+            telegram.send(render_telegram(result.selected, day))
+            result.sent_to_telegram = True
+        except (DeliveryError, httpx.HTTPError) as error:
+            log.warning("Telegram не отправлен: %s", error)
     return result
