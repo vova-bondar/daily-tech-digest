@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from collections.abc import Sequence
 from dataclasses import replace
@@ -8,6 +9,7 @@ from digest.models import Item
 
 FALLBACK_LENGTH = 280
 BATCH_SIZE = 10
+log = logging.getLogger(__name__)
 JSON_BLOCK = re.compile(r"\{.*\}", re.DOTALL)
 
 SYSTEM_PROMPT = """\
@@ -52,7 +54,8 @@ def parse_summaries(answer: str) -> dict[int, str]:
 def summarize_batch(items: Sequence[Item], llm: LlmClient) -> list[Item]:
     try:
         summaries = parse_summaries(llm.complete(SYSTEM_PROMPT, build_request(items)))
-    except LlmError:
+    except LlmError as error:
+        log.warning("LLM недоступна, %s без неё: %s", "выжимки", error)
         summaries = {}
     return [
         replace(item, summary=summaries.get(number) or shorten(item.summary))

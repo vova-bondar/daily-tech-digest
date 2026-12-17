@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from collections.abc import Sequence
 from dataclasses import replace
@@ -7,6 +8,7 @@ from digest.config import Topic
 from digest.filtering import ScoredItem
 from digest.llm import LlmClient, LlmError
 
+log = logging.getLogger(__name__)
 JSON_BLOCK = re.compile(r"\{.*\}", re.DOTALL)
 
 SYSTEM_PROMPT = """\
@@ -48,7 +50,8 @@ def rerank(
     system = SYSTEM_PROMPT.format(topics=", ".join(topic.name for topic in topics))
     try:
         ratings = parse_ratings(llm.complete(system, build_request(entries)))
-    except LlmError:
+    except LlmError as error:
+        log.warning("LLM недоступна, %s без неё: %s", "оценка", error)
         ratings = {}
     if not ratings:
         return list(entries[:max_items])

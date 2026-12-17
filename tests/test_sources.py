@@ -112,3 +112,16 @@ def test_build_sources_creates_known_kinds_from_config():
         GitHubReleasesSource,
         HackerNewsSource,
     ]
+
+
+def test_habr_source_skips_missing_hub():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "/hubs/gone/" in request.url.path:
+            return httpx.Response(404)
+        return httpx.Response(200, text=fixture("habr.xml"))
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+
+    items = HabrSource("Хабр", ["gone", "python"], client).fetch(SINCE)
+
+    assert len(items) == 1

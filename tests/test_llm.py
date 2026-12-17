@@ -69,3 +69,10 @@ def test_client_from_env_needs_token(monkeypatch):
     client = client_from_env(http)
     assert client is not None
     assert client.model == "openai/gpt-4.1"
+
+
+def test_non_json_answer_becomes_llm_error():
+    client = make_client(httpx.Response(200, text=""))
+
+    with pytest.raises(LlmError, match="пустой ответ"):
+        client.complete("system", "user")
