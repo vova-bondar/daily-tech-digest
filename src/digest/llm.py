@@ -46,14 +46,21 @@ class GitHubModelsClient:
             return response.json()["choices"][0]["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError) as error:
             snippet = response.text[:200] or "пустой ответ"
+            content_type = response.headers.get("content-type", "?")
             raise LlmError(
-                f"Непонятный ответ GitHub Models ({response.status_code}): {snippet}"
+                f"Непонятный ответ модели ({response.status_code}, {content_type}): {snippet}"
             ) from error
 
     def post_with_retries(self, payload: dict) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {self.token}"}
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        }
         for attempt in range(1, self.attempts + 1):
-            response = self.client.post(GITHUB_MODELS_URL, json=payload, headers=headers)
+            response = self.client.post(
+                GITHUB_MODELS_URL, json=payload, headers=headers, follow_redirects=False
+            )
             if response.status_code not in RETRYABLE_STATUSES:
                 break
             if attempt < self.attempts:

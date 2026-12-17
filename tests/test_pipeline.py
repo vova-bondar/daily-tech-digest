@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 import httpx
 
 from digest.config import Config, Topic
+from digest.delivery import DeliveryError
 from digest.models import Item
 from digest.pipeline import run_digest
 from digest.storage import Storage
@@ -40,10 +41,13 @@ class FakeSource:
 
 
 class FakeTelegram:
-    def __init__(self) -> None:
+    def __init__(self, broken: bool = False) -> None:
         self.messages: list[str] = []
+        self.broken = broken
 
     def send(self, messages: list[str]) -> None:
+        if self.broken:
+            raise DeliveryError("Боту ещё никто не написал")
         self.messages.extend(messages)
 
 
@@ -95,3 +99,14 @@ def test_dry_run_prints_and_saves_nothing(tmp_path, capsys):
         assert storage.known_urls() == set()
     assert "# Дайджест за 15 декабря 2026" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []
+
+
+def test_telegram_failure_does_not_lose_digest(tmp_path):
+    with Storage() as storage:
+        result = run_digest(
+            CONFIG, SOURCES, storage, SINCE, DAY, tmp_path, telegram=FakeTelegram(broken=True)
+        )
+
+        assert result.digest_path is not None
+        assert result.sent_to_telegram is False
+        assert len(storage.delivered_between(DAY, DAY)) == 1
