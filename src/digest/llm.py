@@ -42,7 +42,13 @@ class GitHubModelsClient:
             ],
         }
         response = self.post_with_retries(payload)
-        return response.json()["choices"][0]["message"]["content"]
+        try:
+            return response.json()["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            snippet = response.text[:200] or "пустой ответ"
+            raise LlmError(
+                f"Непонятный ответ GitHub Models ({response.status_code}): {snippet}"
+            ) from error
 
     def post_with_retries(self, payload: dict) -> httpx.Response:
         headers = {"Authorization": f"Bearer {self.token}"}
