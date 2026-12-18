@@ -95,3 +95,14 @@ def test_non_json_answer_becomes_llm_error():
 
     with pytest.raises(LlmError, match="пустой ответ"):
         client.complete("system", "user")
+
+
+def test_connection_errors_become_llm_error():
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("Name or service not known")
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    client = GitHubModelsClient("secret", http, backoff_seconds=0)
+
+    with pytest.raises(LlmError, match="Нет связи"):
+        client.complete("system", "user")
