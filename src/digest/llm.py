@@ -23,12 +23,14 @@ class GitHubModelsClient:
         token: str,
         client: httpx.Client,
         model: str = DEFAULT_MODEL,
+        url: str = GITHUB_MODELS_URL,
         attempts: int = 3,
         backoff_seconds: float = 2.0,
     ) -> None:
         self.token = token
         self.client = client
         self.model = model
+        self.url = url
         self.attempts = attempts
         self.backoff_seconds = backoff_seconds
 
@@ -46,10 +48,13 @@ class GitHubModelsClient:
             return response.json()["choices"][0]["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError) as error:
             snippet = response.text[:200] or "пустой ответ"
-            content_type = response.headers.get("content-type", "?")
-            raise LlmError(
-                f"Непонятный ответ модели ({response.status_code}, {content_type}): {snippet}"
-            ) from error
+            details = ", ".join(
+                f"{name}={response.headers[name]}"
+                for name in ("content-type", "server", "x-github-request-id")
+                if name in response.headers
+            )
+            status = f"{response.status_code}; {details}"
+            raise LlmError(f"Непонятный ответ от {self.url} ({status}): {snippet}") from error
 
     def post_with_retries(self, payload: dict) -> httpx.Response:
         headers = {
@@ -59,7 +64,7 @@ class GitHubModelsClient:
         }
         for attempt in range(1, self.attempts + 1):
             response = self.client.post(
-                GITHUB_MODELS_URL, json=payload, headers=headers, follow_redirects=False
+                self.url, json=payload, headers=headers, follow_redirects=False
             )
             if response.status_code not in RETRYABLE_STATUSES:
                 break
@@ -74,4 +79,9 @@ def client_from_env(http: httpx.Client) -> GitHubModelsClient | None:
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
         return None
-    return GitHubModelsClient(token, http, model=os.environ.get("DIGEST_MODEL", DEFAULT_MODEL))
+    return GitHubModelsClient(
+        token,
+        http,
+        model=os.environ.get("DIGEST_MODEL") or DEFAULT_MODEL,
+        url=os.environ.get("DIGEST_LLM_URL") or GITHUB_MODELS_URL,
+    )

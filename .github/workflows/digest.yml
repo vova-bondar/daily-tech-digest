@@ -4,6 +4,13 @@ on:
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
+    inputs:
+      model:
+        description: Модель для выжимок
+        required: false
+      llm_url:
+        description: Адрес chat completions API
+        required: false
 
 permissions:
   contents: write
@@ -45,6 +52,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DIGEST_MODEL: ${{ inputs.model || vars.DIGEST_MODEL }}
+          DIGEST_LLM_URL: ${{ inputs.llm_url || vars.DIGEST_LLM_URL }}
         run: digest run --db store/data/history.sqlite --out store/digests
 
       - name: Сохранить историю

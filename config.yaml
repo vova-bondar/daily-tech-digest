@@ -16,7 +16,6 @@ sources:
       - artificial_intelligence
       - cpp
       - c
-      - clickhouse
       - data_engineering
       - algorithms
 

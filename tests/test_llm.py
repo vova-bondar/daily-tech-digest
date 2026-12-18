@@ -1,7 +1,13 @@
 import httpx
 import pytest
 
-from digest.llm import GITHUB_MODELS_URL, GitHubModelsClient, LlmError, client_from_env
+from digest.llm import (
+    DEFAULT_MODEL,
+    GITHUB_MODELS_URL,
+    GitHubModelsClient,
+    LlmError,
+    client_from_env,
+)
 
 
 def reply(text: str) -> dict:
@@ -66,9 +72,22 @@ def test_client_from_env_needs_token(monkeypatch):
 
     monkeypatch.setenv("GITHUB_TOKEN", "secret")
     monkeypatch.setenv("DIGEST_MODEL", "openai/gpt-4.1")
+    monkeypatch.setenv("DIGEST_LLM_URL", "https://example.com/chat/completions")
     client = client_from_env(http)
     assert client is not None
     assert client.model == "openai/gpt-4.1"
+    assert client.url == "https://example.com/chat/completions"
+
+
+def test_empty_env_values_fall_back_to_defaults(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "secret")
+    monkeypatch.setenv("DIGEST_MODEL", "")
+    monkeypatch.setenv("DIGEST_LLM_URL", "")
+
+    client = client_from_env(httpx.Client())
+
+    assert client.model == DEFAULT_MODEL
+    assert client.url == GITHUB_MODELS_URL
 
 
 def test_non_json_answer_becomes_llm_error():
