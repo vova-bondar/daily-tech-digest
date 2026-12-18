@@ -63,9 +63,12 @@ class GitHubModelsClient:
             "X-GitHub-Api-Version": "2022-11-28",
         }
         for attempt in range(1, self.attempts + 1):
-            response = self.client.post(
-                self.url, json=payload, headers=headers, follow_redirects=False
-            )
+            try:
+                response = self.client.post(
+                    self.url, json=payload, headers=headers, follow_redirects=False
+                )
+            except httpx.HTTPError as error:
+                raise LlmError(f"Нет связи с {self.url}: {error}") from error
             if response.status_code not in RETRYABLE_STATUSES:
                 break
             if attempt < self.attempts:
