@@ -56,6 +56,16 @@ jobs:
           DIGEST_LLM_URL: ${{ inputs.llm_url || vars.DIGEST_LLM_URL }}
         run: digest run --db store/data/history.sqlite --out store/digests
 
+      - name: Недельная сводка по воскресеньям
+        if: github.event_name == 'schedule'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "$(date -u +%u)" = "7" ]; then
+            digest weekly --db store/data/history.sqlite --out store/digests
+          fi
+
       - name: Сохранить историю
         working-directory: store
         run: |

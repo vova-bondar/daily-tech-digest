@@ -25,3 +25,16 @@ def test_build_site_without_digests_makes_empty_index(tmp_path):
 
     assert build_site(tmp_path / "digests", tmp_path / "site") == []
     assert (tmp_path / "site" / "index.html").exists()
+
+
+def test_weekly_summary_goes_above_daily_digest_of_same_day(tmp_path):
+    digests = tmp_path / "digests"
+    digests.mkdir()
+    for name in ("2026-12-19", "2026-12-20", "weekly-2026-12-20"):
+        (digests / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
+
+    days = build_site(digests, tmp_path / "site")
+
+    assert days == ["weekly-2026-12-20", "2026-12-20", "2026-12-19"]
+    index = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    assert "2026-12-20, главное за неделю" in index

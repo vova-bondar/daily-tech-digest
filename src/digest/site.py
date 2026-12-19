@@ -47,15 +47,25 @@ def digest_page(source: Path) -> str:
     return render_page(title, markdown.markdown(text))
 
 
+def link_text(name: str) -> str:
+    if name.startswith("weekly-"):
+        return f"{name.removeprefix('weekly-')}, главное за неделю"
+    return name
+
+
 def index_page(days: list[str]) -> str:
-    links = "\n".join(f'<li><a href="{day}.html">{day}</a></li>' for day in days)
+    links = "\n".join(f'<li><a href="{day}.html">{link_text(day)}</a></li>' for day in days)
     body = f"<h1>Ежедневный дайджест DE и ML</h1>\n<ul>\n{links}\n</ul>"
     return render_page("Ежедневный дайджест DE и ML", body)
 
 
 def build_site(digests_dir: Path, site_dir: Path) -> list[str]:
     site_dir.mkdir(parents=True, exist_ok=True)
-    sources = sorted(digests_dir.glob("*.md"), reverse=True)
+    sources = sorted(
+        digests_dir.glob("*.md"),
+        key=lambda path: (path.stem.removeprefix("weekly-"), path.stem.startswith("weekly-")),
+        reverse=True,
+    )
     for source in sources:
         (site_dir / f"{source.stem}.html").write_text(digest_page(source), encoding="utf-8")
     days = [source.stem for source in sources]

@@ -12,9 +12,9 @@ class DeliveryError(RuntimeError):
     pass
 
 
-def save_markdown(directory: Path, day: date, text: str) -> Path:
+def save_markdown(directory: Path, day: date, text: str, prefix: str = "") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / f"{day.isoformat()}.md"
+    path = directory / f"{prefix}{day.isoformat()}.md"
     path.write_text(text, encoding="utf-8")
     return path
 
