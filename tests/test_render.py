@@ -62,3 +62,21 @@ def test_split_messages_respects_limit():
 
 def test_split_messages_cuts_oversized_block():
     assert split_messages(["x" * 120], limit=100) == ["x" * 100]
+
+
+def test_markdown_with_custom_title_and_footer():
+    text = render_markdown(
+        [entry("ClickHouse 26.1", ("ClickHouse",))],
+        DAY,
+        title="Главное за неделю",
+        footer="Просмотрено 10, новых 5, в выпуске 1",
+    )
+
+    assert text.startswith("# Главное за неделю\n")
+    assert text.endswith("---\n\n_Просмотрено 10, новых 5, в выпуске 1_\n")
+
+
+def test_telegram_footer_is_last_block():
+    [message] = render_telegram([], DAY, footer="Не ответили: Хабр")
+
+    assert message.endswith("<i>Не ответили: Хабр</i>")
