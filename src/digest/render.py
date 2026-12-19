@@ -34,8 +34,17 @@ def group_by_topic(entries: Sequence[ScoredItem]) -> dict[str, list[ScoredItem]]
     return groups
 
 
-def render_markdown(entries: Sequence[ScoredItem], day: date) -> str:
-    lines = [f"# Дайджест за {human_date(day)}", ""]
+def daily_title(day: date) -> str:
+    return f"Дайджест за {human_date(day)}"
+
+
+def render_markdown(
+    entries: Sequence[ScoredItem],
+    day: date,
+    title: str | None = None,
+    footer: str = "",
+) -> str:
+    lines = [f"# {title or daily_title(day)}", ""]
     if not entries:
         lines.append("Сегодня ничего подходящего не нашлось.")
     for topic, group in group_by_topic(entries).items():
@@ -45,11 +54,18 @@ def render_markdown(entries: Sequence[ScoredItem], day: date) -> str:
             lines += [f"### [{item.title}]({item.url})", f"_{item.source}_", ""]
             if item.summary:
                 lines += [item.summary, ""]
+    if footer:
+        lines += ["---", "", f"_{footer}_"]
     return "\n".join(lines).rstrip() + "\n"
 
 
-def telegram_blocks(entries: Sequence[ScoredItem], day: date) -> list[str]:
-    blocks = [f"<b>Дайджест за {human_date(day)}</b>"]
+def telegram_blocks(
+    entries: Sequence[ScoredItem],
+    day: date,
+    title: str | None = None,
+    footer: str = "",
+) -> list[str]:
+    blocks = [f"<b>{html.escape(title or daily_title(day))}</b>"]
     if not entries:
         blocks.append("Сегодня ничего подходящего не нашлось.")
     for topic, group in group_by_topic(entries).items():
@@ -59,6 +75,8 @@ def telegram_blocks(entries: Sequence[ScoredItem], day: date) -> list[str]:
             link = f'<a href="{html.escape(item.url)}">{html.escape(item.title)}</a>'
             source = f"<i>{html.escape(item.source)}</i>"
             blocks.append("\n".join(filter(None, (link, source, html.escape(item.summary)))))
+    if footer:
+        blocks.append(f"<i>{html.escape(footer)}</i>")
     return blocks
 
 
@@ -78,5 +96,10 @@ def split_messages(blocks: Sequence[str], limit: int = TELEGRAM_LIMIT) -> list[s
     return messages
 
 
-def render_telegram(entries: Sequence[ScoredItem], day: date) -> list[str]:
-    return split_messages(telegram_blocks(entries, day))
+def render_telegram(
+    entries: Sequence[ScoredItem],
+    day: date,
+    title: str | None = None,
+    footer: str = "",
+) -> list[str]:
+    return split_messages(telegram_blocks(entries, day, title, footer))

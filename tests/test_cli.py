@@ -45,3 +45,19 @@ def test_run_creates_digest_and_history(tmp_path, monkeypatch):
     assert (tmp_path / "data" / "history.sqlite").exists()
     [digest] = (tmp_path / "digests").iterdir()
     assert "ничего подходящего" in digest.read_text(encoding="utf-8")
+
+
+def test_weekly_writes_summary_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    config = tmp_path / "config.yaml"
+    config.write_text(EMPTY_CONFIG, encoding="utf-8")
+    out = tmp_path / "digests"
+
+    code = main(
+        ["weekly", "--config", str(config), "--db", str(tmp_path / "h.sqlite"), "--out", str(out)]
+    )
+
+    assert code == 0
+    [summary] = out.iterdir()
+    assert summary.name.startswith("weekly-")
+    assert summary.read_text(encoding="utf-8").startswith("# Главное за неделю")

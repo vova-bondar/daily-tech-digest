@@ -33,6 +33,15 @@ class RunResult:
     sent_to_telegram: bool = False
 
 
+def run_stats(result: RunResult) -> str:
+    stats = (
+        f"Просмотрено {result.collected}, новых {result.fresh}, в выпуске {len(result.selected)}"
+    )
+    if result.failed_sources:
+        stats += f". Не ответили: {', '.join(result.failed_sources)}"
+    return stats
+
+
 def collect(sources: Sequence[Source], since: datetime, result: RunResult) -> list[Item]:
     items: list[Item] = []
     for source in sources:
@@ -76,7 +85,8 @@ def run_digest(
         for entry, item in zip(chosen, summarized, strict=True)
     ]
 
-    markdown = render_markdown(result.selected, day)
+    footer = run_stats(result)
+    markdown = render_markdown(result.selected, day, footer=footer)
     if dry_run:
         print(markdown)
         return result
@@ -86,7 +96,7 @@ def run_digest(
     storage.mark_delivered([entry.item for entry in result.selected], day)
     if telegram is not None:
         try:
-            telegram.send(render_telegram(result.selected, day))
+            telegram.send(render_telegram(result.selected, day, footer=footer))
             result.sent_to_telegram = True
         except (DeliveryError, httpx.HTTPError) as error:
             log.warning("Telegram не отправлен: %s", error)

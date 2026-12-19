@@ -77,7 +77,9 @@ def test_run_digest_end_to_end(tmp_path):
         assert [entry.item.title for entry in result.selected] == ["Проекции в ClickHouse"]
         assert result.failed_sources == ["Блог"]
         assert result.digest_path == tmp_path / "2026-12-15.md"
-        assert "Проекции в ClickHouse" in result.digest_path.read_text(encoding="utf-8")
+        digest_text = result.digest_path.read_text(encoding="utf-8")
+        assert "Проекции в ClickHouse" in digest_text
+        assert "Просмотрено 3, новых 2, в выпуске 1. Не ответили: Блог" in digest_text
         assert "Проекции в ClickHouse" in telegram.messages[0]
         assert len(storage.delivered_between(DAY, DAY)) == 1
 

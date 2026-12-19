@@ -7,11 +7,13 @@ import httpx
 
 from digest import __version__
 from digest.config import load_config
-from digest.delivery import telegram_from_env
+from digest.delivery import DeliveryError, save_markdown, telegram_from_env
 from digest.llm import client_from_env
 from digest.pipeline import run_digest
+from digest.render import render_markdown, render_telegram
 from digest.sources import build_sources
 from digest.storage import Storage
+from digest.weekly import WEEK, top_of_week, week_title
 
 HTTP_TIMEOUT = httpx.Timeout(30.0)
 
@@ -29,7 +31,32 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--dry-run", action="store_true", help="напечатать дайджест и ничего не сохранять"
     )
+
+    weekly = commands.add_parser("weekly", help="собрать главное за последние семь дней")
+    weekly.add_argument("--config", type=Path, default=Path("config.yaml"))
+    weekly.add_argument("--db", type=Path, default=Path("data/history.sqlite"))
+    weekly.add_argument("--out", type=Path, default=Path("digests"))
     return parser
+
+
+def weekly_command(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    end = datetime.now(UTC).date()
+    with Storage(args.db) as storage:
+        top = top_of_week(storage, config.topics, end)
+
+    title = week_title(end - WEEK, end)
+    path = save_markdown(args.out, end, render_markdown(top, end, title=title), prefix="weekly-")
+    logging.info("Недельная сводка: %d статей, %s", len(top), path)
+
+    with httpx.Client(timeout=HTTP_TIMEOUT) as http:
+        telegram = telegram_from_env(http)
+        if telegram is not None:
+            try:
+                telegram.send(render_telegram(top, end, title=title))
+            except (DeliveryError, httpx.HTTPError) as error:
+                logging.warning("Telegram не отправлен: %s", error)
+    return 0
 
 
 def run_command(args: argparse.Namespace) -> int:
@@ -70,5 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "run":
         return run_command(args)
+    if args.command == "weekly":
+        return weekly_command(args)
     build_parser().print_help()
     return 0
