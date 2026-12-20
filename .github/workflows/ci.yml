@@ -17,4 +17,4 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
-      - run: pytest
+      - run: pytest --cov=digest --cov-report=term-missing:skip-covered --cov-fail-under=90
