@@ -68,6 +68,9 @@ def run_command(args: argparse.Namespace) -> int:
         httpx.Client(timeout=HTTP_TIMEOUT, follow_redirects=True) as http,
         Storage(args.db) as storage,
     ):
+        llm = client_from_env(http)
+        if llm is None:
+            logging.info("LLM_API_KEY не задан, выпуск будет без выжимок и оценок")
         result = run_digest(
             config,
             build_sources(config, http),
@@ -75,7 +78,7 @@ def run_command(args: argparse.Namespace) -> int:
             since=now - timedelta(hours=args.since_hours),
             day=now.date(),
             output_dir=args.out,
-            llm=client_from_env(http),
+            llm=llm,
             telegram=telegram_from_env(http),
             dry_run=args.dry_run,
         )
