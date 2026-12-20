@@ -24,7 +24,7 @@ def test_prints_version(capsys):
 
 
 def test_run_creates_digest_and_history(tmp_path, monkeypatch):
-    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     config = tmp_path / "config.yaml"
     config.write_text(EMPTY_CONFIG, encoding="utf-8")
