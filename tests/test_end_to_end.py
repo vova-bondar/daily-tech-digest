@@ -99,6 +99,7 @@ def internet(monkeypatch) -> FakeInternet:
         httpx, "Client", lambda **kwargs: real_client(transport=httpx.MockTransport(fake), **kwargs)
     )
     monkeypatch.setenv("LLM_API_KEY", "key")
+    monkeypatch.delenv("GIGACHAT_AUTH_KEY", raising=False)
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "bot")
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     monkeypatch.delenv("DIGEST_LLM_URL", raising=False)
