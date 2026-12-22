@@ -1,11 +1,15 @@
 import os
 import time
 from typing import Protocol
+from uuid import uuid4
 
 import httpx
 
 DEFAULT_URL = "https://openrouter.ai/api/v1/chat/completions"
 DEFAULT_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
+GIGACHAT_URL = "https://api.giga.chat/v1/chat/completions"
+GIGACHAT_OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
+GIGACHAT_MODEL = "GigaChat-2-Pro"
 RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
 
 
@@ -71,13 +75,31 @@ class ChatClient:
         return response
 
 
+def gigachat_token(auth_key: str, client: httpx.Client) -> str:
+    headers = {
+        "Authorization": f"Basic {auth_key}",
+        "RqUID": str(uuid4()),
+        "Accept": "application/json",
+    }
+    try:
+        response = client.post(
+            GIGACHAT_OAUTH_URL, data={"scope": "GIGACHAT_API_PERS"}, headers=headers
+        )
+    except httpx.HTTPError as error:
+        raise LlmError(f"Нет связи с GigaChat: {error}") from error
+    if response.is_error:
+        raise LlmError(f"GigaChat не выдал токен ({response.status_code}): {response.text[:200]}")
+    return response.json()["access_token"]
+
+
 def client_from_env(http: httpx.Client) -> ChatClient | None:
+    model = os.environ.get("DIGEST_MODEL")
+    url = os.environ.get("DIGEST_LLM_URL")
+    gigachat_key = os.environ.get("GIGACHAT_AUTH_KEY")
+    if gigachat_key:
+        token = gigachat_token(gigachat_key, http)
+        return ChatClient(token, http, model=model or GIGACHAT_MODEL, url=url or GIGACHAT_URL)
     api_key = os.environ.get("LLM_API_KEY")
-    if not api_key:
-        return None
-    return ChatClient(
-        api_key,
-        http,
-        model=os.environ.get("DIGEST_MODEL") or DEFAULT_MODEL,
-        url=os.environ.get("DIGEST_LLM_URL") or DEFAULT_URL,
-    )
+    if api_key:
+        return ChatClient(api_key, http, model=model or DEFAULT_MODEL, url=url or DEFAULT_URL)
+    return None

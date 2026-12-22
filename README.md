@@ -45,7 +45,7 @@ _GitHub Releases_
 2. **Дубли.** Ссылки приводятся к одному виду (без `utm_*`, `www`, версий arXiv и pdf-ссылок), похожие заголовки склеиваются (`dedup.py`).
 3. **История.** Всё, что уже попадало в выпуск, хранится в SQLite, поэтому одна статья не придёт дважды (`storage.py`).
 4. **Фильтр.** Для каждой статьи считается балл по ключевым словам тем из `config.yaml` с весами (`filtering.py`).
-5. **LLM.** Модель ставит оценку от 0 до 10 и пишет выжимку в две-три строки на русском (`rerank.py`, `summarize.py`). Если модель недоступна, порядок остаётся по баллам, а вместо выжимки берётся начало описания.
+5. **LLM.** Модель ставит оценку от 0 до 10 и пишет выжимку в две-три строки на русском (`rerank.py`, `summarize.py`). Работает с GigaChat или любым OpenAI-совместимым API. Если модель недоступна, порядок остаётся по баллам, а вместо выжимки берётся начало описания.
 6. **Доставка.** Markdown-файл, страница на сайте и сообщение в Telegram (`render.py`, `delivery.py`, `site.py`).
 
 ## Запуск у себя
@@ -95,9 +95,10 @@ topics:
 
 | Переменная | Зачем |
 |---|---|
-| `LLM_API_KEY` | ключ OpenAI-совместимого API, без него выпуск без выжимок и оценок |
-| `DIGEST_LLM_URL` | адрес chat completions, по умолчанию OpenRouter |
-| `DIGEST_MODEL` | модель, по умолчанию `meta-llama/llama-3.3-70b-instruct:free` |
+| `GIGACHAT_AUTH_KEY` | ключ авторизации GigaChat, по умолчанию модель `GigaChat-2-Pro` |
+| `LLM_API_KEY` | ключ любого OpenAI-совместимого API, по умолчанию OpenRouter и `meta-llama/llama-3.3-70b-instruct:free` |
+| `DIGEST_LLM_URL` | свой адрес chat completions |
+| `DIGEST_MODEL` | своя модель |
 | `TELEGRAM_BOT_TOKEN` | токен бота от @BotFather |
 | `TELEGRAM_CHAT_ID` | куда слать; если пусто, бот берёт чат последнего, кто написал ему `/start` |
 | `GITHUB_TOKEN` | для GitHub Releases API, чтобы не упираться в лимит запросов |
@@ -106,7 +107,7 @@ topics:
 
 1. Сделайте форк.
 2. В Settings → Pages выберите Source: **GitHub Actions**.
-3. В Settings → Secrets and variables → Actions добавьте секреты `LLM_API_KEY` и `TELEGRAM_BOT_TOKEN`. Ключ OpenRouter бесплатный, его можно получить на [openrouter.ai/keys](https://openrouter.ai/keys).
+3. В Settings → Secrets and variables → Actions добавьте `TELEGRAM_BOT_TOKEN` и ключ модели: `GIGACHAT_AUTH_KEY` (ключ авторизации из [личного кабинета GigaChat API](https://developers.sber.ru/studio)) или `LLM_API_KEY` для OpenRouter и других OpenAI-совместимых сервисов. Без ключа выпуск тоже соберётся, только без выжимок.
 4. Напишите своему боту `/start`.
 5. Запустите workflow **Daily digest** вручную во вкладке Actions или дождитесь утра.
 

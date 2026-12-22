@@ -46,9 +46,20 @@ jobs:
 
       - run: pip install .
 
+      - name: Сертификаты Минцифры для GigaChat
+        run: |
+          bundle="$RUNNER_TEMP/ca-bundle.pem"
+          cat "$(python -m certifi)" > "$bundle"
+          for name in root sub; do
+            curl -fsSL "https://gu-st.ru/content/lending/russian_trusted_${name}_ca_pem.crt" >> "$bundle" \
+              || echo "::warning::Не скачался сертификат russian_trusted_${name}_ca"
+          done
+          echo "SSL_CERT_FILE=$bundle" >> "$GITHUB_ENV"
+
       - name: Собрать дайджест
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIGACHAT_AUTH_KEY: ${{ secrets.GIGACHAT_AUTH_KEY }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
