@@ -6,9 +6,10 @@ from datetime import UTC, datetime
 import feedparser
 import httpx
 
+from digest import __version__
 from digest.models import Item
 
-USER_AGENT = "daily-tech-digest/0.1 (+https://github.com/vova-bondar/daily-tech-digest)"
+USER_AGENT = f"daily-tech-digest/{__version__} (+https://github.com/vova-bondar/daily-tech-digest)"
 TAG_PATTERN = re.compile(r"<[^>]+>")
 SPACES_PATTERN = re.compile(r"\s+")
 

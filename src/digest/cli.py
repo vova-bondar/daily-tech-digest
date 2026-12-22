@@ -8,7 +8,7 @@ import httpx
 from digest import __version__
 from digest.config import load_config
 from digest.delivery import DeliveryError, save_markdown, telegram_from_env
-from digest.llm import client_from_env
+from digest.llm import LlmClient, LlmError, client_from_env
 from digest.pipeline import run_digest
 from digest.render import render_markdown, render_telegram
 from digest.sources import build_sources
@@ -59,6 +59,17 @@ def weekly_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def connect_llm(http: httpx.Client) -> LlmClient | None:
+    try:
+        llm = client_from_env(http)
+    except LlmError as error:
+        logging.warning("LLM недоступна, выпуск будет без выжимок и оценок: %s", error)
+        return None
+    if llm is None:
+        logging.info("Ключ LLM не задан, выпуск будет без выжимок и оценок")
+    return llm
+
+
 def run_command(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     now = datetime.now(UTC)
@@ -68,9 +79,7 @@ def run_command(args: argparse.Namespace) -> int:
         httpx.Client(timeout=HTTP_TIMEOUT, follow_redirects=True) as http,
         Storage(args.db) as storage,
     ):
-        llm = client_from_env(http)
-        if llm is None:
-            logging.info("LLM_API_KEY не задан, выпуск будет без выжимок и оценок")
+        llm = connect_llm(http)
         result = run_digest(
             config,
             build_sources(config, http),
