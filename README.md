@@ -74,8 +74,15 @@ python -m digest.site digests site
 Тесты и линтер:
 
 ```bash
-pytest --cov=digest
-ruff check . && ruff format --check .
+make test
+make lint
+```
+
+То же самое в Docker. Ключи кладутся в `.env`, выпуски и история остаются в `digests/` и `data/` рядом с проектом:
+
+```bash
+make docker-build
+make docker-run
 ```
 
 ## Настройка
